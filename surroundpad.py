@@ -196,7 +196,8 @@ def _valid(v):
     return not v or v in SCAN or v in MOUSE or v in WHEEL
 
 def load_config():
-    path = os.path.join(HERE, "bindings.ini")
+    prof = next((x for x in sys.argv[1:] if x.lower().endswith(".ini")), "bindings.ini")   # a profile per game, e.g. bindings_stalker.ini
+    path = os.path.join(HERE, prof)
     old = None
     if os.path.exists(path):
         with open(path, encoding="utf-8") as f:
