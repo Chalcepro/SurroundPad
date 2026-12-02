@@ -19,7 +19,14 @@ import threading
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-GAME_EXE = "surroundead"  # matched against the front window's process name
+GAME_EXE = "surroundead"  # matched against the front window's process name ([game] exe in a profile changes it)
+GAME_NAME = "SurrounDead"
+
+
+def in_game():
+    """Is the game this profile is for in front? exe can list several names, comma-separated."""
+    exe = front_exe()
+    return any(g.strip() and g.strip() in exe for g in GAME_EXE.split(","))
 CONFIG_VERSION = "2"
 
 # ---------------------------------------------------------------- XInput
@@ -211,6 +218,10 @@ def load_config():
     cp = configparser.ConfigParser(inline_comment_prefixes=(";",))
     cp.optionxform = str
     cp.read(path, encoding="utf-8")
+    global GAME_EXE, GAME_NAME
+    if cp.has_section("game"):                       # which game this profile drives (12-02: STALKER never got input)
+        GAME_EXE = cp["game"].get("exe", GAME_EXE).lower()
+        GAME_NAME = cp["game"].get("name", GAME_NAME)
     layers = {}
     for sec in ("buttons", "buttons_lb"):
         layer = {}
@@ -314,12 +325,12 @@ def run_pad(cp, layers):
             if paused:
                 set_status("Paused (Back + Start to resume)")
                 continue
-            if GAME_EXE not in front_exe():
-                set_status("Controller connected - waiting for SurrounDead to be in front")
+            if not in_game():
+                set_status(f"Controller connected - waiting for {GAME_NAME} to be in front")
                 apply(set())
                 sprint_latched = False
                 continue
-            set_status("Live in SurrounDead")
+            set_status(f"Live in {GAME_NAME}")
             if combo:
                 continue
 
@@ -435,7 +446,7 @@ def run_watch():
             log("controller connected" if pad_was else "CONTROLLER DISCONNECTED")
 
         if not proc:
-            if GAME_EXE not in front_exe():
+            if not in_game():
                 continue
             hwnd = user32.GetForegroundWindow()
             pid = wt.DWORD()
